@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Yan & Him's Love List</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://gs.jurieo.com/gemini/fonts-googleapis/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
+        body { font-family: 'Noto Sans TC', sans-serif; background-color: #fdf7f8; color: #4a5d4e; margin: 0; }
+        .sakura-pink { background-color: #ffb7c5; }
+        .matcha-green { background-color: #98ad7d; }
+        .app-card { background: white; border-radius: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); overflow: hidden; }
+        .tier-s { background: #ff7f7f; color: white; }
+        .tier-a { background: #ffbf7f; color: white; }
+        .tier-b { background: #ffff7f; color: #856404; }
+        .tier-c { background: #7fff7f; color: #155724; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .banner-container { width: 100%; height: 250px; overflow: hidden; position: relative; }
+        .banner-img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+    </style>
+</head>
+<body>
+
+<div id="app" class="max-w-md mx-auto min-h-screen bg-[#fdf7f8] relative pb-28">
+    
+    <header class="banner-container">
+        <img src="cover.png" alt="Yan & Him" class="banner-img" onerror="this.src='https://images.unsplash.com/photo-1522673607200-1648832cee98?auto=format&fit=crop&w=1920&q=80'">
+        <div class="absolute inset-0 bg-black/25 flex items-end p-6">
+            <h1 class="text-white text-xl font-bold drop-shadow-md">Yan & Him 要一起去的地方 ✨✈️</h1>
+        </div>
+    </header>
+
+    <main class="p-5">
+        
+        <div v-if="activeNav === 'home'" class="space-y-6">
+            <div class="flex justify-center -mt-14 mb-4 relative z-10">
+                <div class="flex -space-x-4">
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Yan" class="w-16 h-16 rounded-full border-4 border-white bg-pink-100 shadow-md">
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Him" class="w-16 h-16 rounded-full border-4 border-white bg-green-100 shadow-md">
+                </div>
+            </div>
+
+            <div class="app-card sakura-pink p-8 text-white text-center">
+                <p class="text-sm opacity-90">我們還剩</p>
+                <h2 class="text-6xl font-black my-2">{{ pendingWishes.length }}</h2>
+                <p class="text-sm">個願望未完成</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div @click="openStudy('fish')" class="app-card p-4 flex flex-col items-center justify-center border border-pink-50 cursor-pointer active:scale-95 transition">
+                    <i class="fas fa-fish text-pink-300 text-2xl mb-2"></i>
+                    <span class="text-sm font-bold">魚魚研究</span>
+                </div>
+                <div @click="openStudy('matcha')" class="app-card p-4 flex flex-col items-center justify-center border border-green-50 cursor-pointer active:scale-95 transition">
+                    <i class="fas fa-leaf text-green-400 text-2xl mb-2"></i>
+                    <span class="text-sm font-bold">抹茶研究</span>
+                </div>
+            </div>
+
+            <section>
+                <h3 class="font-bold text-gray-500 text-sm mb-3">最近新增</h3>
+                <div v-if="wishes.length === 0" class="text-center py-6 text-gray-300 text-sm italic">按右下角 + 開始加入願望</div>
+                <div v-for="w in wishes.slice(0, 3)" :key="w.id" class="app-card p-4 mb-3 flex justify-between items-center">
+                    <div>
+                        <h4 class="font-bold text-sm">{{ w.title }}</h4>
+                        <p class="text-[10px] text-gray-400">{{ w.region }} · {{ w.who }}</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div v-if="activeNav === 'list'">
+            <div class="flex gap-2 mb-4 overflow-x-auto no-scrollbar pb-2">
+                <button v-for="c in categories" @click="activeCat = c" :class="activeCat === c ? 'sakura-pink text-white' : 'bg-white text-gray-400'" class="px-4 py-1 rounded-full text-xs shadow-sm whitespace-nowrap">{{ c }}</button>
+            </div>
+            <div v-for="w in filteredWishes" :key="w.id" class="app-card p-4 mb-3 flex justify-between items-center transition-all" :style="w.done ? 'opacity: 0.5' : ''">
+                <div class="flex-1">
+                    <div class="flex gap-2 mb-1">
+                        <span class="text-[9px] bg-gray-100 px-2 py-0.5 rounded">{{ w.region }}</span>
+                        <span class="text-[9px] bg-pink-50 text-pink-400 px-2 py-0.5 rounded">{{ w.category }}</span>
+                    </div>
+                    <h4 class="font-bold text-sm" :class="{'line-through': w.done}">{{ w.title }}</h4>
+                    <p class="text-[10px] text-gray-400">{{ w.note }}</p>
+                    <div class="flex gap-1 mt-1"><i v-for="i in w.priority" class="fas fa-star text-yellow-400 text-[8px]"></i></div>
+                </div>
+                <button @click="markDone(w)" :class="w.done ? 'text-green-500' : 'text-gray-200'"><i class="fas fa-check-circle text-2xl"></i></button>
+            </div>
+        </div>
+
+        <div v-if="activeNav === 'study'">
+            <div class="flex bg-white rounded-xl p-1 mb-6 shadow-sm">
+                <button @click="studyTab = 'fish'" :class="studyTab === 'fish' ? 'matcha-green text-white' : 'text-gray-400'" class="flex-1 py-2 text-sm rounded-lg transition">魚魚</button>
+                <button @click="studyTab = 'matcha'" :class="studyTab === 'matcha' ? 'bg-emerald-700 text-white' : 'text-gray-400'" class="flex-1 py-2 text-sm rounded-lg transition">抹茶</button>
+            </div>
+
+            <section class="mb-8">
+                <h3 class="font-bold text-gray-500 text-xs mb-3 flex items-center gap-2">
+                    <i class="fas fa-clock"></i> 待食清單
+                </h3>
+                <div v-if="studyPending.length === 0" class="text-center py-4 text-xs text-gray-300 italic">暫時沒有想食的項目</div>
+                <div v-for="w in studyPending" :key="w.id" class="app-card p-3 mb-2 flex justify-between items-center">
+                    <span class="text-sm font-medium">{{ w.title }} <small class="text-gray-400 ml-1">({{w.region}})</small></span>
+                    <button @click="markDone(w)" class="text-gray-200 hover:text-green-400 transition"><i class="fas fa-check-circle text-xl"></i></button>
+                </div>
+            </section>
+            
+            <section>
+                <h3 class="font-bold text-gray-500 text-xs mb-3 flex items-center gap-2">
+                    <i class="fas fa-trophy"></i> 評分排行 (Tier List)
+                </h3>
+                <div class="rounded-2xl overflow-hidden border border-gray-100 shadow-sm bg-white">
+                    <div v-for="tier in ['S', 'A', 'B', 'C']" :key="tier" class="flex border-b border-gray-100 last:border-0 min-h-[60px]">
+                        <div :class="['w-12 flex items-center justify-center font-black', 'tier-' + tier.toLowerCase()]">{{ tier }}</div>
+                        <div class="flex-1 p-2 flex flex-wrap gap-2 items-center">
+                            <span v-for="item in getTierItems(tier)" class="text-xs bg-gray-50 px-3 py-1 rounded-full border border-gray-100">
+                                {{ item.title }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div v-if="activeNav === 'memory'" class="space-y-6">
+            <h3 class="font-bold text-lg">我們的回憶</h3>
+            <div v-for="m in completedWishes" :key="m.id" class="border-l-2 border-pink-100 pl-4 relative ml-2">
+                <div class="absolute w-3 h-3 sakura-pink rounded-full -left-[7.5px] top-1"></div>
+                <div class="app-card p-4">
+                    <p class="text-[9px] text-gray-400 mb-1">{{ m.doneDate }}</p>
+                    <h4 class="font-bold text-sm">{{ m.title }}</h4>
+                    <p class="text-[11px] text-gray-500 mt-1 italic" v-if="m.diary">"{{ m.diary }}"</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <button @click="showAdd = true" class="fixed bottom-24 right-6 w-14 h-14 sakura-pink text-white rounded-full shadow-2xl flex items-center justify-center text-2xl z-50"><i class="fas fa-plus"></i></button>
+
+    <div v-if="showAdd" class="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-6 backdrop-blur-sm">
+        <div class="bg-white w-full rounded-3xl p-6 shadow-2xl space-y-4">
+            <h3 class="font-bold text-lg text-center">新增願望</h3>
+            <input v-model="form.title" type="text" placeholder="標題 (必填)" class="w-full border-b p-2 outline-none text-sm">
+            <div class="flex gap-2 text-sm">
+                <select v-model="form.region" class="flex-1 border-b p-2 outline-none"><option>香港</option><option>日本</option><option>國外</option></select>
+                <select v-model="form.category" class="flex-1 border-b p-2 outline-none"><option>想去的地方</option><option>想食的東西</option><option>想試的體驗</option><option>其他</option><option>魚魚</option><option>抹茶</option></select>
+            </div>
+            <div class="flex gap-3 mt-6">
+                <button @click="showAdd = false" class="flex-1 py-3 bg-gray-50 rounded-xl text-gray-400 text-sm">取消</button>
+                <button @click="save" class="flex-1 py-3 sakura-pink text-white rounded-xl font-bold text-sm">加入</button>
+            </div>
+        </div>
+    </div>
+
+    <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t h-20 flex justify-around items-center px-4 z-40">
+        <div @click="activeNav = 'home'" :class="activeNav === 'home' ? 'text-pink-400' : 'text-gray-300'"><i class="fas fa-home"></i></div>
+        <div @click="activeNav = 'list'" :class="activeNav === 'list' ? 'text-pink-400' : 'text-gray-300'"><i class="fas fa-heart"></i></div>
+        <div class="w-12"></div>
+        <div @click="activeNav = 'study'" :class="activeNav === 'study' ? 'text-pink-400' : 'text-gray-300'"><i class="fas fa-utensils"></i></div>
+        <div @click="activeNav = 'memory'" :class="activeNav === 'memory' ? 'text-pink-400' : 'text-gray-300'"><i class="fas fa-camera"></i></div>
+    </nav>
+</div>
+
+<script>
+const { createApp, ref, computed, watch, onMounted } = Vue;
+createApp({
+    setup() {
+        const activeNav = ref('home');
+        const activeCat = ref('全部');
+        const studyTab = ref('fish');
+        const showAdd = ref(false);
+        const wishes = ref([]);
+        const form = ref({ title: '', region: '香港', category: '想去的地方', who: '一起', priority: 3, note: '' });
+        const categories = ['全部', '想去的地方', '想食的東西', '想試的體驗', '其他'];
+
+        onMounted(() => {
+            const data = localStorage.getItem('yan_him_v4');
+            if (data) wishes.value = JSON.parse(data);
+        });
+
+        watch(wishes, (v) => localStorage.setItem('yan_him_v4', JSON.stringify(v)), { deep: true });
+
+        const save = () => {
+            if (!form.value.title) return;
+            wishes.value.unshift({ ...form.value, id: Date.now(), done: false });
+            showAdd.value = false;
+            form.value = { title: '', region: '香港', category: '想去的地方', who: '一起', priority: 3, note: '' };
+        };
+
+        const markDone = (w) => {
+            w.done = !w.done;
+            if (w.done) {
+                w.doneDate = new Date().toLocaleDateString();
+                const d = prompt("好食嗎？留下一句評論：");
+                w.diary = d;
+                if (w.category === '魚魚' || w.category === '抹茶') {
+                    const t = prompt("評分 (S/A/B/C):", "B");
+                    w.tier = t ? t.toUpperCase() : 'B';
+                }
+            }
+        };
+
+        const openStudy = (type) => {
+            studyTab.value = type;
+            activeNav.value = 'study';
+        };
+
+        const filteredWishes = computed(() => activeCat.value === '全部' ? wishes.value : wishes.value.filter(w => w.category === activeCat.value));
+        const pendingWishes = computed(() => wishes.value.filter(w => !w.done));
+        const completedWishes = computed(() => wishes.value.filter(w => w.done));
+        
+        const studyPending = computed(() => {
+            const cat = studyTab.value === 'fish' ? '魚魚' : '抹茶';
+            return wishes.value.filter(w => !w.done && w.category === cat);
+        });
+
+        const getTierItems = (tier) => {
+            const cat = studyTab.value === 'fish' ? '魚魚' : '抹茶';
+            return wishes.value.filter(w => w.done && w.category === cat && w.tier === tier);
+        };
+
+        return { activeNav, activeCat, studyTab, showAdd, wishes, form, categories, save, markDone, openStudy, filteredWishes, pendingWishes, completedWishes, studyPending, getTierItems };
+    }
+}).mount('#app');
+</script>
+</body>
+</html>
